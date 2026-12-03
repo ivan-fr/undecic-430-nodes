@@ -452,7 +452,7 @@ lemma S_aff_rot (k : Fin 11) (x y z : ℂ) :
   rw [Re11_rot, r2_rot]
 
 -- Algebraic rotational identities for Re11 derivatives (via (x ± I*y)^10 and (x ± I*y)^9)
-private lemma Re11_derivs_rot (k : Fin 11) (x y : ℂ) :
+lemma Re11_derivs_rot (k : Fin 11) (x y : ℂ) :
     let u := c11 k * x - s11 k * y
     let v := s11 k * x + c11 k * y
     (c11 k * Re11_x u v + s11 k * Re11_y u v = Re11_x x y) ∧
