@@ -24,9 +24,10 @@ All 430 singularities lie in the affine chart $w = 1$ and form 40 $C_{11}$-orbit
 
 where $P_{\text{ext}}(x) = x^{10} + 4 x^8 + 176 x^7 + 112 x^6 + 704 x^5 + 6144 x^4 - 4864 x^2 + 1024$ is irreducible over $\mathbb{Q}$.
 
-## Paper
+## Paper & Preprint
 
-- [`paper/undecic_430_nodes.pdf`](paper/undecic_430_nodes.pdf) — *A Projective Undecic Surface with 430 Ordinary Double Points* (LaTeX source in [`paper/undecic_430_nodes.tex`](paper/undecic_430_nodes.tex), reflection-plane figure in [`paper/undecic_430_slice.pdf`](paper/undecic_430_slice.pdf)).
+- **Zenodo Preprint (DOI):** [10.5281/zenodo.24801004](https://doi.org/10.5281/zenodo.24801004) ([record page](https://zenodo.org/records/24801004))
+- **PDF:** [`paper/undecic_430_nodes.pdf`](paper/undecic_430_nodes.pdf) — *A Projective Undecic Surface with 430 Ordinary Double Points* (LaTeX source in [`paper/undecic_430_nodes.tex`](paper/undecic_430_nodes.tex), reflection-plane figure in [`paper/undecic_430_slice.pdf`](paper/undecic_430_slice.pdf)).
 
 ## Formal Verification (Lean 4)
 
