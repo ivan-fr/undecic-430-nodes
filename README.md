@@ -26,7 +26,7 @@ where $P_{\text{ext}}(x) = x^{10} + 4 x^8 + 176 x^7 + 112 x^6 + 704 x^5 + 6144 x
 
 ## Paper & Preprint
 
-- **Zenodo Preprint (DOI):** [10.5281/zenodo.24801004](https://doi.org/10.5281/zenodo.24801004) ([record page](https://zenodo.org/records/24801004))
+- **Zenodo Preprint (v2 DOI):** [10.5281/zenodo.24801511](https://doi.org/10.5281/zenodo.24801511) ([record page](https://zenodo.org/records/24801511)) · Concept DOI (all versions): [10.5281/zenodo.24801003](https://doi.org/10.5281/zenodo.24801003)
 - **PDF:** [`paper/undecic_430_nodes.pdf`](paper/undecic_430_nodes.pdf) — *A Projective Undecic Surface with 430 Ordinary Double Points* (LaTeX source in [`paper/undecic_430_nodes.tex`](paper/undecic_430_nodes.tex), reflection-plane figure in [`paper/undecic_430_slice.pdf`](paper/undecic_430_slice.pdf)).
 
 ## Formal Verification (Lean 4)
