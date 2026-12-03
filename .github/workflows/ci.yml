@@ -1,0 +1,40 @@
+name: Verify 430-Nodal Undecic Surface
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install SymPy and mpmath
+        run: pip install sympy mpmath
+      - name: Run standalone symbolic & 60-digit verifier
+        run: python3 verify_430.py
+
+  verify-lean4:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Fetch Mathlib cache and build Undecic430
+        working-directory: lean
+        run: |
+          lake exe cache get
+          lake build Undecic430
+      - name: Audit axioms (zero sorryAx, zero native_decide)
+        working-directory: lean
+        run: |
+          lake env lean check_axioms.lean | tee axioms.log
+          ! grep -E "sorryAx|ofReduceBool|ofReduceNat|trustCompiler" axioms.log

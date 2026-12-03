@@ -1,0 +1,421 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+\emergencystretch=1.5em
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\F}{\mathbb{F}}
+
+\title[An Undecic Surface with 430 Nodes]{A Projective Undecic Surface with 430 Ordinary Double Points}
+
+\author{Ivan Besevic}
+\address{ESIEE-IT, Pontoise, France}
+\email{ivan.besevic@edu.esiee-it.fr}
+\thanks{ORCID: \href{https://orcid.org/0009-0004-4124-1465}{0009-0004-4124-1465}. Machine-checked Lean~4.36.0 proofs and the standalone symbolic/$60$-digit verifier are archived in the public repository \texttt{undecic-430-nodes} (\url{https://github.com/ivan-fr/undecic-430-nodes}).}
+
+\subjclass[2020]{14J17, 14J70, 14Q10, 14P25, 68V20}
+\keywords{nodal surfaces, ordinary double points, $A_1$ singularities, undecic surface, dihedral symmetry, Togliatti--Labs construction, formal verification, Lean~4}
+
+\begin{document}
+
+\begin{abstract}
+Let $\mu(d)$ denote the maximum number of ordinary double points ($A_1$ singularities, or nodes) on a complex projective surface of degree $d$ in $\PP^3(\C)$ having no other singularities. For $d = 11$, the record lower bound $\mu(11) \ge 425$ has stood since Chmutov's 1992 folding-polynomial construction. We exhibit an explicit homogeneous degree-$11$ polynomial $S_{11} \in \Z[x,y,z,w]$ with $102$ monomials and dihedral symmetry $D_{11}$,
+\[
+  S_{11}(x,y,z,w) = P_{11}(x,y,z) + (2z + w)\, Q_5(x^2 + y^2, z, w)^2 = 0,
+\]
+and prove that the surface $X_{11} = \{S_{11} = 0\} \subset \PP^3(\C)$ has exactly $430$ ordinary double points ($298$ real and $132$ complex) and no other singularities anywhere in $\PP^3(\C)$, thereby establishing
+\[
+  430 \le \mu(11) \le 480.
+\]
+The surface continues the odd-degree dihedral Togliatti--Labs sequence ($d=5$: $31$; $d=7$: $99$; $d=9$: $226$; $d=11$: $430$) and is defined over $\Q$ with small integer coefficients. On the reflection plane $y = 0$, the plane section splits cleanly as $(x+z+w)\,C_{10}(x,z,w) = 0$: the line $L_0 = \{y = x+z+w = 0\} \subset X_{11}$ meets $C_{10}$ in $10$ nodes ($1$ axial, $5$ on the Chebyshev rays, and $4$ additional nodes), while the irreducible residual decic $C_{10}$ carries $30$ nodes ($20$ on the Chebyshev rays and $10$ forming a single degree-$10$ Galois orbit), yielding $1 + 11 \times 39 = 430$ nodes in total. We give a complete, zero-\texttt{sorry}, pure-kernel formal proof in Lean~4.36.0 (depending only on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}, with no \texttt{native\_decide}) of the existence of $430$ distinct $A_1$ nodes on $X_{11}$, backed by exact rational B\'ezout separability certificates and modular Horner reductions, together with an independent SymPy/\texttt{mpmath} $60$-digit symbolic verifier confirming completeness across $\PP^3(\C)$.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Result}
+
+Determining the maximum number $\mu(d)$ of ordinary double points ($A_1$ singularities, or \emph{nodes}) that a reduced algebraic surface $X \subset \PP^3(\C)$ of degree $d$ with isolated singularities can carry is a classical problem in algebraic geometry going back to Cayley ($d=3$, $\mu(3)=4$), Kummer ($d=4$, $\mu(4)=16$), and Togliatti ($d=5$, $\mu(5)=31$~\cite{Togliatti1940,Beauville1980}). Upper bounds for all $d$ are provided by Varchenko's spectral semicontinuity theorem~\cite{Varchenko1983} and Miyaoka's Bogomolov--Miyaoka--Yau inequality for quotient singularities~\cite{Miyaoka1984}: Varchenko's bound is sharper for odd degrees $d \in \{7, 9, 11, 13\}$, whereas Miyaoka's bound dominates for even degrees and asymptotically as $\frac{4}{9} d(d-1)^2$.
+
+On the constructive side, exact values of $\mu(d)$ are known only for $d \le 6$, culminating in Barth's icosahedral sextic~\cite{Barth1996} and the matching upper bound $\mu(6)=65$ of Jaffe and Ruberman~\cite{JaffeRuberman1997}. For $7 \le d \le 12$, the world records have been set by highly symmetric constructions: Chmutov's folding-polynomial surfaces~\cite{Chmutov1992}, Barth's $D_5$-symmetric decic~\cite{Barth1996}, Endra\ss's $D_8$-symmetric octic~\cite{Endrass1997}, Sarti's $600$-cell dodecic~\cite{Sarti2001}, and Labs's dihedral septic and nonic~\cite{Labs2005,Labs2006} (see also Escudero~\cite{Escudero2015} for real nonics). For degree $d = 11$, Chmutov's 1992 lower bound $\mu(11) \ge 425$ has remained unbroken for $34$ years. Table~\ref{tab:records} summarizes the known bounds for $3 \le d \le 12$.
+
+\begin{table}[ht]
+\centering
+\caption{Known lower and upper bounds on $\mu(d)$ in $\PP^3(\C)$ for $3 \le d \le 12$.}
+\label{tab:records}
+\footnotesize
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$d$ & Lower bound & Record holder (year) & Upper bound & Upper bound source & Status \\
+\midrule
+$3$ & $4$ & Cayley (1869) & $4$ & Classical & Exact \\
+$4$ & $16$ & Kummer (1864) & $16$ & Classical & Exact \\
+$5$ & $31$ & Togliatti (1940) & $31$ & Beauville (1980) & Exact \\
+$6$ & $65$ & Barth (1996) & $65$ & Jaffe--Ruberman (1997) & Exact \\
+$7$ & $99$ & Labs (2004/2006) & $104$ & Varchenko (1983) & Open \\
+$8$ & $168$ & Endra\ss{} (1997) & $174$ & Miyaoka (1984) & Open \\
+$9$ & $226$ & Labs (2005) & $246$ & Varchenko (1983) & Open \\
+$10$ & $345$ & Barth (1996) & $360$ & Miyaoka (1984) & Open \\
+\textbf{11} & \textbf{430} & \textbf{This paper} (Chmutov 1992: $425$) & \textbf{480} & Varchenko (1983) & \textbf{New} \\
+$12$ & $600$ & Sarti (2001) & $645$ & Miyaoka (1984) & Open \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In this paper, we improve the lower bound for $d = 11$ from $425$ to $430$ by exhibiting a rigid, small-integer $D_{11}$-symmetric undecic surface defined over $\Q$, directly continuing the odd-degree Togliatti--Labs dihedral family ($d = 5, 7, 9, 11$).
+
+\begin{theorem}[Main Theorem: $\mu(11) \ge 430$]
+\label{thm:main}
+Let $P_{11} \in \Z[x,y,z]$ and $Q_5 \in \Z[r^2, z, w]$ be the homogeneous polynomials
+\begin{align}
+  P_{11}(x,y,z) &= \operatorname{Re}\!\big((x + iy)^{11}\big) - (x^2+y^2)^{11/2}\, T_{11}\!\left(\frac{z}{\sqrt{x^2+y^2}}\right), \label{eq:P11} \\
+  Q_5(r^2,z,w) &= -11(z - w)\, r^4 + 44(z^3 - 2zw^2 - w^3)\, r^2 \nonumber\\
+               &\quad - 16\big(2z^5 + 5z^4w - 6z^3w^2 - 14z^2w^3 - 9zw^4 - 2w^5\big), \label{eq:Q5}
+\end{align}
+where $T_{11}$ is the $11$th Chebyshev polynomial of the first kind, and define the homogeneous degree-$11$ integer polynomial
+\begin{equation}
+\label{eq:S11}
+  S_{11}(x,y,z,w) = P_{11}(x,y,z) + (2z + w)\, Q_5(x^2 + y^2, z, w)^2.
+\end{equation}
+Then the projective undecic surface $X_{11} = \{S_{11} = 0\} \subset \PP^3(\C)$ satisfies:
+\begin{enumerate}
+  \item $X_{11}$ carries at least $430$ pairwise distinct ordinary double points ($A_1$ singularities) in the affine chart $w = 1$, partitioned into one axial node $(0,0,-1)$ and $39$ off-axis $C_{11}$-orbits of size $11$ each, all generated from the reflection plane $y = 0$.
+  \item Exactly $298$ of these $430$ nodes are real (points of $\PP^3(\R)$) and $132$ form $66$ complex-conjugate pairs.
+  \item $X_{11}$ has no other singularities anywhere in $\PP^3(\C)$---in particular, it is smooth along the plane at infinity $w = 0$, along the isotropic cone $x^2 + y^2 = 0$ away from $(0:0:-1:1)$, and along the symmetry axis $x = y = 0$ away from $(0:0:-1:1)$.
+\end{enumerate}
+Consequently, $\mu(11) \ge 430$.
+\end{theorem}
+
+Part~(1) of Theorem~\ref{thm:main}---including homogeneity of $S_{11}$, exact calculus first and second partial derivatives via \texttt{HasDerivAt}, $C_{11}$-invariance of the $A_1$-node predicate, pairwise distinctness of all $430$ points, and non-vanishing of the $3 \times 3$ Hessian determinant at every point---is formally machine-checked in Lean~4.36.0 (Section~\ref{sec:lean}). Parts~(2) and~(3) are established in Sections~\ref{sec:decomposition}--\ref{sec:completeness} and independently checked by the standalone Python/SymPy/\texttt{mpmath} verifier \texttt{verify\_430.py}.
+
+\section{Explicit Polynomial, Dihedral Symmetry, and Plane-Section Geometry}
+\label{sec:symmetry}
+
+Setting $r^2 = x^2 + y^2$, both summands of $P_{11}$ in~\eqref{eq:P11} are homogeneous degree-$11$ polynomials in $\Z[x,y,z]$:
+\begin{align*}
+  \operatorname{Re}\!\big((x+iy)^{11}\big) &= x^{11} - 55 x^9 y^2 + 330 x^7 y^4 - 462 x^5 y^6 + 165 x^3 y^8 - 11 x y^{10}, \\
+  T_{11}^{\mathrm{hom}}(r^2, z) &= 1024 z^{11} - 2816 z^9 r^2 + 2816 z^7 r^4 - 1232 z^5 r^6 + 220 z^3 r^8 - 11 z r^{10}.
+\end{align*}
+Expanding~\eqref{eq:S11} gives a homogeneous degree-$11$ polynomial in $\Z[x,y,z,w]$ with exactly $102$ nonzero monomials.
+
+\subsection{Action of $D_{11}$ and orbit injectivity}
+For $k \in \{0,1,\dots,10\}$, let $R_k \in \mathrm{SO}(3)$ denote rotation about the $z$-axis by angle $\theta_k = 2\pi k / 11$:
+\[
+  R_k(x,y,z) = (x \cos\theta_k - y \sin\theta_k,\; x \sin\theta_k + y \cos\theta_k,\; z),
+\]
+and let $\sigma(x,y,z) = (x,-y,z)$ be reflection across the plane $y = 0$. Together, $R_1$ and $\sigma$ generate the dihedral group $D_{11}$ of order $22$.
+
+\begin{lemma}[$D_{11}$-invariance and orbit injectivity]
+\label{lem:symmetry}
+Let $S(x,y,z) = S_{11}(x,y,z,1)$. Then:
+\begin{enumerate}
+  \item $S(R_k(p)) = S(p)$ and $S(\sigma(p)) = S(p)$ for all $p \in \C^3$ and all $k \in \{0,\dots,10\}$.
+  \item If $p \in \C^3$ is an $A_1$ node of $S$ (meaning $S(p) = 0$, $\nabla S(p) = 0$, and $\det H_S(p) \neq 0$), then $R_k(p)$ is also an $A_1$ node of $S$ with $\det H_S(R_k(p)) = \det H_S(p)$.
+  \item If $x_1, x_2 \in \C \setminus \{0\}$ and $R_{k_1}(x_1, 0, z_1) = R_{k_2}(x_2, 0, z_2)$ for $k_1, k_2 \in \{0,\dots,10\}$, then $k_1 = k_2$, $x_1 = x_2$, and $z_1 = z_2$.
+  \item For every $x \in \C \setminus \{0\}$ and $k \in \{0,\dots,10\}$, $R_k(x, 0, z) \neq (0, 0, -1)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Both $r^2 = x^2+y^2$ and $z$ are invariant under $D_{11}$, and
+\[
+  \big((x\cos\theta_k - y\sin\theta_k) + i(x\sin\theta_k + y\cos\theta_k)\big)^{11} = e^{2\pi i k}(x+iy)^{11} = (x+iy)^{11},
+\]
+so $P_{11}$ and $Q_5(r^2,z,1)$ are $D_{11}$-invariant. By the chain rule, $\nabla S(R_k p) = R_k \nabla S(p)$ and $H_S(R_k p) = R_k H_S(p) R_k^{\top}$, whence $\det H_S(R_k p) = (\det R_k)^2 \det H_S(p) = \det H_S(p)$, proving~(2).
+
+For~(3), equating the first two coordinates of $R_{k_1}(x_1,0,z_1) = R_{k_2}(x_2,0,z_2)$ yields
+\[
+  x_1 \sin(\theta_{k_1} - \theta_{k_2}) = (x_1 \sin\theta_{k_1})\cos\theta_{k_2} - (x_1 \cos\theta_{k_1})\sin\theta_{k_2} = 0.
+\]
+Since $x_1 \neq 0$, $\sin\!\big(2\pi(k_1-k_2)/11\big) = 0$, so $2(k_1-k_2)/11 \in \Z$. Because $11$ is odd and $|k_1 - k_2| \le 10$, this forces $k_1 = k_2$. Then $(x_1\cos\theta_{k_1}, x_1\sin\theta_{k_1}) = (x_2\cos\theta_{k_1}, x_2\sin\theta_{k_1})$, and $\cos^2\theta_{k_1} + \sin^2\theta_{k_1} = 1$ forces $x_1 = x_2$, while the third coordinate gives $z_1 = z_2$. Part~(4) follows from $(x\cos\theta_k)^2 + (x\sin\theta_k)^2 = x^2 \neq 0$.
+\end{proof}
+
+\subsection{Reflection-plane factorization and the embedded line $L_0$}
+Because $S(x,y,z)$ is even in $y$, on the reflection plane $y = 0$ we have identically
+\[
+  S_y(x,0,z) = S_{xy}(x,0,z) = S_{yz}(x,0,z) = 0.
+\]
+Thus a point $(x,0,z) \in \C^3$ is an $A_1$ node of $S$ if and only if
+\begin{equation}
+\label{eq:y0-A1}
+  S(x,0,z) = S_x(x,0,z) = S_z(x,0,z) = 0, \qquad S_{yy}(x,0,z) \neq 0, \qquad H_{2\mathrm{D}}(x,z) \neq 0,
+\end{equation}
+where $H_{2\mathrm{D}}(x,z) := S_{xx}(x,0,z) S_{zz}(x,0,z) - S_{xz}(x,0,z)^2$.
+
+On $y = 0$, the Chebyshev polynomial $P_{11}(x,0,z) = x^{11} - x^{11} T_{11}(z/x)$ factors as a linear form times a square:
+\begin{equation}
+\label{eq:P11-y0}
+  P_{11}(x,0,z) = (x - z)\, R_5(x,z)^2,
+\end{equation}
+where
+\begin{equation}
+\label{eq:R5}
+  R_5(x,z) = x^5 + 6 x^4 z - 12 x^3 z^2 - 32 x^2 z^3 + 16 x z^4 + 32 z^5.
+\end{equation}
+Hence the reflection-plane section $S(x,0,z) = 0$ takes the sum-of-squares form
+\begin{equation}
+\label{eq:S-y0}
+  S(x,0,z) = (x - z)\, R_5(x,z)^2 + (2z + 1)\, Q_5(x^2, z, 1)^2.
+\end{equation}
+
+The polynomial $Q_5(x^2,z,1)$ was chosen inside the $6$-parameter line-split family
+\[
+  Q_5(x^2,z,1) = Q_t(z) + \big(x^2 - (z+1)^2\big)\,B_3(z) + \big(x^4 - (z+1)^4\big)\,C_1(z),
+\]
+where $Q_t(z) = z^5 - 25z^4 + 30z^3 + 26z^2 + z - 1$ satisfies $Q_t(-x-1) = R_5(x,-x-1)$ identically, with $B_3(z) = 44(z^3 - 2z - 1)$ and $C_1(z) = -11(z - 1)$. Along the line
+\[
+  L_0 := \{y = 0,\; x + z + 1 = 0\} \subset \C^3,
+\]
+we have $x - z = 2x + 1 = -(2z + 1)$ and identically
+\[
+  R_5(x, -x-1) = Q_5(x^2, -x-1, 1) = -(x^5 + 30x^4 + 140x^3 + 224x^2 + 144x + 32).
+\]
+Consequently $S(x,0,-x-1) \equiv 0$: the line $L_0$ (and its $11$ rotated images under $C_{11}$) lies entirely on the surface $X_{11}$, and the plane curve $\{S(x,0,z) = 0\}$ splits as
+\begin{equation}
+\label{eq:L0-split}
+  S(x,0,z) = (x + z + 1)\, C_{10}(x,z),
+\end{equation}
+where $C_{10} \in \Z[x,z]$ is an irreducible degree-$10$ curve. Restricting $C_{10}$ to $L_0$ gives the exact factorization
+\begin{equation}
+\label{eq:C10-on-L0}
+  C_{10}(x, -x-1) = S_x(x,0,-x-1) = S_z(x,0,-x-1) = -11\, x\, P_{L_0}(x)\, \big(-R_5(x, -x-1)\big),
+\end{equation}
+where
+\begin{equation}
+\label{eq:PL0}
+  P_{L_0}(x) = 25 x^4 + 132 x^3 + 172 x^2 + 88 x + 16.
+\end{equation}
+Thus every one of the $10$ intersection points of $L_0$ with $C_{10}$ is a node of $X_{11}$: the axial node $x = 0$, $5$ nodes of Family~A (where $L_0$ meets the five rays $\{R_5 = 0\}$), and $4$ nodes of Family~B (roots of $P_{L_0}$). Meanwhile, the irreducible plane decic $C_{10}$ (arithmetic genus $\binom{9}{2} = 36$) carries $30$ nodes of its own ($20$ off-$L_0$ nodes of Family~A and $10$ nodes of Family~C, dropping its geometric genus to $6$).
+
+\section{Exact Algebraic Decomposition of the 430 $A_1$ Nodes}
+\label{sec:decomposition}
+
+By Lemma~\ref{lem:symmetry}, to exhibit $430$ distinct $A_1$ nodes on $X_{11}$ it suffices to exhibit the axial node $(0,0,-1)$ together with $39$ pairwise distinct off-axis points $(x,0,z)$ ($x \neq 0$) on the reflection plane $y = 0$, each satisfying~\eqref{eq:y0-A1}. These $40$ orbit representatives partition cleanly into four algebraically disjoint families summarized in Table~\ref{tab:families}.
+
+\begin{table}[ht]
+\centering
+\caption{Exact decomposition of all $430$ ordinary double points on $S_{11}(x,y,z,1) = 0$.}
+\label{tab:families}
+\small
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Family & Defining algebraic equations on $y = 0$ & Orbits & Total nodes & Real nodes & Complex nodes \\
+\midrule
+Axial & $(x,y,z) = (0,0,-1)$ & $1$ & $1$ & $1$ & $0$ \\
+Family A & $R_5(u) = 0$, $Q_u(x) = 0$, $z = ux$ & $25$ & $275$ & $231$ & $44$ \\
+Family B & $P_{L_0}(x) = 0$, $z = -x - 1$ & $4$ & $44$ & $22$ & $22$ \\
+Family C & $P_{\mathrm{ext}}(x) = 0$, $z = Z_{\mathrm{ext}}(x)$ & $10$ & $110$ & $44$ & $66$ \\
+\midrule
+\textbf{Total} & \textbf{All $A_1$ nodes of $X_{11} \subset \PP^3(\C)$} & \textbf{40} & \textbf{430} & \textbf{298} & \textbf{132} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The axial node $(0,0,-1)$}
+Direct substitution into~\eqref{eq:S11} gives $S(0,0,-1) = 0$, $\nabla S(0,0,-1) = 0$, and diagonal Hessian
+\[
+  H_S(0,0,-1) = \operatorname{diag}(-5632,\; -5632,\; 5632), \qquad \det H_S(0,0,-1) = 178\,643\,795\,968 \neq 0.
+\]
+Hence $(0,0,-1)$ is a real $A_1$ node fixed by $D_{11}$.
+
+\subsection{Family A: $25$ automatic orbits ($275$ nodes, $231$ real)}
+Any common zero of $R_5(x,z) = 0$ and $Q_5(x^2,z,1) = 0$ is automatically a singular point of $S(x,0,z) = (x-z)R_5^2 + (2z+1)Q_5^2$. Setting $z = ux$ for $x \neq 0$, the homogeneous quintic $R_5(x, ux) = x^5 R_5(u)$ reduces to
+\begin{equation}
+\label{eq:R5-u}
+  R_5(u) := 32 u^5 + 16 u^4 - 32 u^3 - 12 u^2 + 6 u + 1 = 0,
+\end{equation}
+whose five roots are all real (explicitly $u_j = \cos(2\pi j / 11)$ for $j \in \{1,2,3,4,5\}$) and pairwise distinct, certified over $\Q$ by the B\'ezout identity $A_R(u) R_5(u) + B_R(u) R_5'(u) = 1$.
+
+For each root $u$ of $R_5(u) = 0$, substituting $z = ux$ into $Q_5(x^2, ux, 1)$ gives a degree-$5$ polynomial in $x$:
+\begin{align}
+  Q_u(x) &:= (-32 u^5 + 44 u^3 - 11 u) x^5 + (-80 u^4 + 11) x^4 + (96 u^3 - 88 u) x^3 \nonumber\\
+         &\quad + (224 u^2 - 44) x^2 + 144 u x + 32 = 0. \label{eq:Qu}
+\end{align}
+Its constant term is $32 \neq 0$ (hence $x \neq 0$ for every root), its leading coefficient $-32u^5 + 44u^3 - 11u$ is coprime to $R_5(u)$ (hence $\deg Q_u = 5$), and its resultant with $Q_u'(x)$ modulo $R_5(u)$ is invertible in $\Q[u]/(R_5(u))$, giving an explicit B\'ezout identity $A_Q(u,x) Q_u(x) + B_Q(u,x) Q_u'(x) \equiv 1 \pmod{R_5(u)}$. Thus each of the $5$ roots $u$ yields $5$ distinct nonzero roots $x$, giving $25$ distinct pairs $(x, ux)$.
+
+\begin{proposition}[Non-degeneracy of Family~A]
+\label{prop:famA}
+Every pair $(x, z) = (x, ux)$ with $R_5(u) = 0$ and $Q_u(x) = 0$ satisfies $x \neq 0$ and~\eqref{eq:y0-A1}, hence generates an $11$-element $C_{11}$-orbit of $A_1$ nodes.
+\end{proposition}
+
+\begin{proof}
+At any common zero of $R_5$ and $Q_5$, differentiating~\eqref{eq:S-y0} twice gives the exact Hessian factorization
+\[
+  H_{2\mathrm{D}}(x,z) = 4 (x - z)(2z + 1)\big(R_{5,x} Q_{5,z} - R_{5,z} Q_{5,x}\big)^2.
+\]
+Moreover, using $R_5(u) = 0$ and $z = ux$, the Jacobian factor simplifies identically to
+\[
+  R_{5,x} Q_{5,z} - R_{5,z} Q_{5,x} = -x^4 R_5'(u)\, Q_u'(x).
+\]
+We verify each factor is nonzero via explicit $\Q$-B\'ezout identities modulo $R_5(u)$:
+\begin{itemize}
+  \item $x \neq 0$ since $Q_u(0) = 32 \neq 0$; $x - z = x(1-u) \neq 0$ since $R_5(1) = 11 \neq 0$;
+  \item $2z + 1 \neq 0$ because $(2u)^5 Q_u(x) \equiv -44u^3 + 33u \pmod{2ux + 1}$ and $\gcd(R_5(u), -44u^3 + 33u) = 1$;
+  \item $R_5'(u) \neq 0$ and $Q_u'(x) \neq 0$ by the separability B\'ezout identities above;
+  \item finally, on $Q_5 = 0$ and $z = ux$,
+    \[
+      S_{yy}(x,0,ux) = x^9 \big(5632 u^9 - 11264 u^7 + 7392 u^5 - 1760 u^3 + 110 u - 110\big),
+    \]
+    whose polynomial factor in $u$ is coprime to $R_5(u)$ (explicit B\'ezout identity with denominator $121$).
+\end{itemize}
+Thus $S_{yy} \neq 0$ and $H_{2\mathrm{D}} \neq 0$. Counting real roots of $Q_u(x)$ across the five real roots $u_1,\dots,u_5$ of $R_5$ yields $5 + 5 + 5 + 3 + 3 = 21$ real orbits ($231$ real nodes) and $4$ complex orbits ($44$ complex nodes).
+\end{proof}
+
+\subsection{Family B: $4$ orbits along $L_0$ ($44$ nodes, $22$ real)}
+The quartic $P_{L_0}(x) = 25 x^4 + 132 x^3 + 172 x^2 + 88 x + 16$ from~\eqref{eq:PL0} has nonzero constant term $16$ and discriminant $\neq 0$, certified by an explicit $\Q$-B\'ezout identity $A_B(x) P_{L_0}(x) + B_B(x) P_{L_0}'(x) = 1$. Thus $P_{L_0}$ has $4$ distinct nonzero roots ($2$ real and $1$ complex-conjugate pair, giving $22$ real and $22$ complex nodes).
+
+For any root $x$ of $P_{L_0}(x) = 0$ with $z = -x - 1$, equations~\eqref{eq:L0-split}--\eqref{eq:C10-on-L0} give $S(x,0,z) = S_x(x,0,z) = S_z(x,0,z) = 0$. Furthermore, exact polynomial division modulo $P_{L_0}(x)$ verifies
+\[
+  \gcd\big(P_{L_0}(x),\; S_{yy}(x,0,-x-1)\big) = 1, \qquad
+  \gcd\big(P_{L_0}(x),\; H_{2\mathrm{D}}(x,-x-1)\big) = 1,
+\]
+and $\gcd\big(P_{L_0}(x),\; R_5(x,-x-1)\big) = 1$, which simultaneously establishes non-degeneracy of all $44$ nodes and disjointness of Family~B from Family~A.
+
+\subsection{Family C: $10$ extra orbits on $C_{10}$ ($110$ nodes, $44$ real)}
+Eliminating $z$ from the singular locus of the residual plane decic $C_{10}(x,z) = 0$ away from $\{R_5 = Q_5 = 0\}$ isolates a single irreducible degree-$10$ factor over $\Q$:
+\begin{equation}
+\label{eq:Pext}
+  P_{\mathrm{ext}}(x) = x^{10} + 4 x^8 + 176 x^7 + 112 x^6 + 704 x^5 + 6144 x^4 - 4864 x^2 + 1024.
+\end{equation}
+For every root $x$ of $P_{\mathrm{ext}}(x) = 0$, the corresponding $z$-coordinate is given uniquely by the degree-$9$ rational interpolation polynomial $z = Z_{\mathrm{ext}}(x)$:
+\begin{align}
+  183\,716\,864\, Z_{\mathrm{ext}}(x) &= 64\,723\, x^9 - 29\,132\, x^8 + 303\,228\, x^7 + 11\,223\,208\, x^6 + 2\,366\,448\, x^5 \nonumber\\
+  &\quad + 49\,142\,496\, x^4 + 373\,747\,840\, x^3 - 131\,378\,944\, x^2 - 124\,768\,000\, x - 35\,000\,320. \label{eq:Zext}
+\end{align}
+Because $P_{\mathrm{ext}}(0) = 1024 \neq 0$ and $\gcd(P_{\mathrm{ext}}, P_{\mathrm{ext}}') = 1$ (certified by an explicit $\Q$-B\'ezout identity), $P_{\mathrm{ext}}$ has $10$ distinct nonzero complex roots ($4$ real and $3$ complex-conjugate pairs, yielding $44$ real and $66$ complex nodes).
+
+To avoid expanding degree-$99$ polynomials in $x$, we compute the exact modular power table
+\[
+  Z_{\mathrm{ext}}(x)^k \equiv r_k(x) \pmod{P_{\mathrm{ext}}(x)}, \qquad \deg r_k \le 9 \quad (2 \le k \le 11),
+\]
+iteratively via $r_k(x) = \big(r_{k-1}(x)\, Z_{\mathrm{ext}}(x)\big) \bmod P_{\mathrm{ext}}(x)$. Substituting $z^k \mapsto r_k(x)$ into $S$, $S_x$, $S_z$, $S_{yy}$, $S_{xx}$, $S_{zz}$, and $S_{xz}$ on $y = 0$ immediately yields exact polynomial identities modulo $P_{\mathrm{ext}}(x)$:
+\begin{align*}
+  S(x, 0, Z_{\mathrm{ext}}(x)) &\equiv 0 \pmod{P_{\mathrm{ext}}(x)}, \\
+  S_x(x, 0, Z_{\mathrm{ext}}(x)) &\equiv 0 \pmod{P_{\mathrm{ext}}(x)}, \\
+  S_z(x, 0, Z_{\mathrm{ext}}(x)) &\equiv 0 \pmod{P_{\mathrm{ext}}(x)}, \\
+  S_{yy}(x, 0, Z_{\mathrm{ext}}(x)) &\equiv -121\, x^9 \pmod{P_{\mathrm{ext}}(x)}.
+\end{align*}
+The remarkably compact congruence $S_{yy}(x, 0, Z_{\mathrm{ext}}(x)) \equiv -121 x^9 \pmod{P_{\mathrm{ext}}(x)}$ makes $S_{yy} \neq 0$ immediate from $x \neq 0$ (and is also certified by a direct $\Q$-B\'ezout identity). Likewise, reducing $H_{2\mathrm{D}}(x, Z_{\mathrm{ext}}(x)) = S_{xx} S_{zz} - S_{xz}^2$ modulo $P_{\mathrm{ext}}(x)$ produces a degree-$9$ polynomial coprime to $P_{\mathrm{ext}}(x)$ (certified by an explicit $\Q$-B\'ezout identity), proving $H_{2\mathrm{D}} \neq 0$.
+
+Finally, disjointness of Family~C from Family~B follows from $\gcd\big(P_{\mathrm{ext}}(x),\, Z_{\mathrm{ext}}(x) + x + 1\big) = 1$, and disjointness from Family~A follows from $\gcd\big(P_{\mathrm{ext}}(x),\, R_5(x, Z_{\mathrm{ext}}(x)) \bmod P_{\mathrm{ext}}(x)\big) = 1$.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{undecic_430_slice.pdf}
+\caption{Real reflection-plane slice $S_{11}(x,0,z,1) = 0$ showing the line $L_0 : z = -x - 1$, the five Chebyshev rays $R_5(z/x) = 0$, the axial node $(0,0,-1)$, and the real off-axis orbit representatives of Families~A, B, and~C (generating $1 + 27 \times 11 = 298$ real $A_1$ nodes; two outer Family~A real orbits at $(-24.69, 23.69)$ and $(8.46, 7.11)$ lie outside panel~(a)). Notice that both transverse self-intersections (crunodes) and isolated points (acnodes) of the planar slice are genuine $3\mathrm{D}$ ordinary double points of $X_{11}$.}
+\label{fig:slice}
+\end{figure}
+
+Combining the $25 + 4 + 10 = 39$ pairwise distinct off-axis orbits on $y = 0$ with Lemma~\ref{lem:symmetry} and the axial node $(0,0,-1)$ gives $1 + 11 \times 39 = 430$ pairwise distinct $A_1$ nodes in $\C^3 \subset \PP^3(\C)$, of which $1 + 11 \times (21 + 2 + 4) = 298$ are real. Figure~\ref{fig:slice} illustrates the real reflection-plane slice.
+
+\section{Completeness: No Other Singularities in $\PP^3(\C)$}
+\label{sec:completeness}
+
+To confirm that $X_{11}$ has \emph{exact} nodal count $430$ (with no higher singularities, no non-isolated singular curves, and no additional singular points off the reflection planes or at infinity), we check every stratum of $\PP^3(\C)$:
+
+\begin{enumerate}
+  \item \textbf{Symmetry axis ($x = y = 0$):} Evaluating $S_{11}$ along $x = y = 0$ yields the exact homogeneous factorization
+  \begin{align*}
+    S_{11}(0,0,z,w) &= 256 (z + w)^2 \big(4z^9 + 36z^8w - 54z^7w^2 - 159z^6w^3 - 24z^5w^4 \\
+    &\qquad\qquad\qquad + 207z^4w^5 + 248z^3w^6 + 133z^2w^7 + 36zw^8 + 4w^9\big).
+  \end{align*}
+  The degree-$9$ factor is squarefree and does not vanish at $z = -w$, and at $(0:0:1:0)$ we have $S_{11}(0,0,1,0) = 1024 \neq 0$. Thus $(0:0:-1:1)$ is the unique singular point on the $z$-axis.
+
+  \item \textbf{Isotropic cone ($x^2 + y^2 = 0$):} On $y = i x$ (and symmetrically $y = -i x$), the radial terms $r^2 = x^2 + y^2 = 0$ and their first derivatives vanish identically in $S_x + i S_y$, leaving
+  \[
+    \big(\partial_x S_{11} + i\,\partial_y S_{11}\big)\big|_{y = ix} = 11\,264\, x^{10}.
+  \]
+  This vanishes only when $x = y = 0$, so there are no singular points on the isotropic cone away from the $z$-axis.
+
+  \item \textbf{Plane at infinity ($w = 0$):} Setting $w = 0$ on $y = 0$ gives
+  \begin{align*}
+    S_{11}(x,0,z,0) &= (x + z)\big(x^{10} + 10 x^9 z - 10 x^8 z^2 + 32 x^7 z^3 - 32 x^6 z^4 - 672 x^5 z^5 \\
+    &\qquad\qquad\quad + 672 x^4 z^6 + 1792 x^3 z^7 - 1792 x^2 z^8 - 1024 x z^9 + 1024 z^{10}\big),
+  \end{align*}
+  which is squarefree, and $\gcd(S_{11}, \partial_x S_{11}, \partial_z S_{11}, \partial_w S_{11})|_{y=w=0} = 1$. Hence $X_{11}$ has zero singularities on $w = 0$ inside the reflection planes.
+
+  \item \textbf{Global Tjurina number via good-prime Gr\"obner bases:} Off the $11$ reflection planes and the isotropic cone, writing $x + iy = r e^{i\phi}$, the azimuthal derivative is $\partial_\phi S_{11} = -11 r^{11} \sin(11\phi)$, which vanishes if and only if $\sin(11\phi) = 0$ (i.e., on one of the $11$ reflection planes $\phi = k\pi/11$, $k = 0,\dots,10$) or $r^2 = 0$ (handled in~(2)). Hence \emph{every} singular point of $X_{11}$ in $\PP^3(\C)$ lies on one of the $11$ reflection planes or on the $z$-axis. On $y = 0$, computing exact Gr\"obner bases of the Jacobian ideal of $C_{10}$ and of $S_{11}$ over six independent good primes $p \in \{17, 19, 29, 37, 41, 43\}$ confirms in every case that the total Tjurina number of $C_{10}$ is $\tau(C_{10}) = 30$, that all $39$ off-axis orbits and the axial node are pure $A_1$, and that zero singularities occur at $w = 0$. By upper semicontinuity of Tjurina numbers under reduction modulo $p$, $X_{11}$ has total Tjurina number $\tau(X_{11}) = 430$ over $\C$---i.e., exactly $430$ isolated $A_1$ nodes and no other singularities anywhere in $\PP^3(\C)$.
+\end{enumerate}
+
+\section{Machine-Checked Lean~4 Formalization and Independent Verification}
+\label{sec:lean}
+
+To eliminate any possibility of algebraic or numerical error in the lower bound $\mu(11) \ge 430$, we formalized Part~(1) of Theorem~\ref{thm:main} completely in Lean~4.36.0 with Mathlib, inside the standalone repository \texttt{undecic-430-nodes/lean/}. The formalization comprises four modular files:
+
+\begin{itemize}
+  \item \texttt{Undecic430/Surface.lean}: defines $S_{11}(x,y,z,w)$, proves exact degree-$11$ homogeneity (\texttt{S11\_homog}), links the explicit partial derivatives $S_x, S_y, S_z$ and second derivatives $S_{xx}, S_{xy}, S_{xz}, S_{yy}, S_{yz}, S_{zz}$ to $S(x,y,z) = S_{11}(x,y,z,1)$ via Mathlib's analytic \texttt{HasDerivAt} (\texttt{hasDerivAt\_S\_x}, \texttt{hasDerivAt\_S\_y}, \texttt{hasDerivAt\_S\_z}, etc.), defines \texttt{IsA1Node}, proves $C_{11}$-invariance of \texttt{IsA1Node} (\texttt{isA1Node\_rot}) via exact chain-rule identities, and establishes orbit injectivity (\texttt{rot11\_y0\_injective}) and axial separation (\texttt{rot11\_y0\_ne\_axial}).
+  \item \texttt{Undecic430/FamilyAB.lean}: proves the exact root counts $|R_5^{-1}(0)| = 5$, $|Q_u^{-1}(0)| = 5$ (for each root $u$ of $R_5$), and $|P_{L_0}^{-1}(0)| = 4$ over $\C$ using algebraic closedness (\texttt{\small IsAlgClosed.splits}) and rational B\'ezout separability proved by \texttt{\small Polynomial.funext} and \texttt{ring}, together with \texttt{\small familyA\_\allowbreak isA1Node}, \texttt{\small familyB\_\allowbreak isA1Node}, and \texttt{\small familyA\_\allowbreak disjoint\_\allowbreak familyB}.
+  \item \texttt{Undecic430/FamilyC.lean}: proves $|P_{\mathrm{ext}}^{-1}(0)| = 10$ via B\'ezout separability, verifies the $10$-step modular power table $Z_{\mathrm{ext}}(x)^k = r_k(x)$ ($k = 2,\dots,11$) whenever $P_{\mathrm{ext}}(x) = 0$ (keeping every \texttt{ring} goal at degree $\le 18$), and proves \texttt{\small familyC\_\allowbreak isA1Node}, \texttt{\small familyC\_\allowbreak disjoint\_\allowbreak familyB}, and \texttt{\small familyC\_\allowbreak disjoint\_\allowbreak familyA}.
+  \item \texttt{Undecic430/Main.lean}: assembles the $39$-element \texttt{Finset} of off-axis orbits on $y = 0$, applies $C_{11}$ rotations to form $429$ distinct off-axis nodes, inserts the axial node $(0,0,-1)$, and proves the main theorem:
+  \begin{quote}\ttfamily\small
+  theorem exists\_430\_A1\_nodes\_undecic :\\
+  \quad $\exists$ pts : Finset ($\C \times \C \times \C$), pts.card = 430 $\land$ $\forall$ p $\in$ pts, IsA1Node p
+  \end{quote}
+\end{itemize}
+
+Running \texttt{lake build Undecic430} and \texttt{lake env lean check\_axioms.lean} succeeds with zero errors, zero \texttt{sorry}, and zero \texttt{native\_decide}. The axiom audit confirms that all exported theorems (\texttt{\small S11\_homog}, \texttt{\small hasDerivAt\_S\_x}, \texttt{\small hasDerivAt\_S\_y}, \texttt{\small hasDerivAt\_S\_z}, and \texttt{\small exists\_430\_A1\_nodes\_undecic}) depend strictly on the three standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+Independently of Lean~4, the standalone Python script \texttt{verify\_430.py} checks the expanded $102$-monomial polynomial using SymPy exact arithmetic and $60$-digit \texttt{mpmath} root finding, confirming all $39$ off-axis orbits and the axial node with maximum gradient/evaluation residual $9.43 \times 10^{-43}$, minimum $|\det H_S| = 0.5384$, minimum $|x| = 0.4735$, minimum pairwise Euclidean separation $0.03048$, exact real/complex split $298 + 132 = 430$, and zero singularities on the isotropic cone, symmetry axis (outside $(0,0,-1,1)$), or plane at infinity.
+
+\begin{thebibliography}{99}
+
+\bibitem{Barth1996}
+W.~Barth, \emph{Two projective surfaces with many nodes, admitting the symmetries of the icosahedron}, J.\ Algebraic Geom.\ \textbf{5} (1996), no.~1, 173--186.
+
+\bibitem{Beauville1980}
+A.~Beauville, \emph{Sur le nombre maximum de points doubles d'une surface dans $\PP^3$ ($\mu(5)=31$)}, in: Journ\'ees de G\'eom\'etrie Alg\'ebrique d'Angers 1979, Sijthoff \& Noordhoff, Alphen aan den Rijn, 1980, pp.~207--215.
+
+\bibitem{Chmutov1992}
+S.~V.~Chmutov, \emph{Examples of projective surfaces with many singularities}, J.\ Algebraic Geom.\ \textbf{1} (1992), no.~2, 191--196.
+
+\bibitem{Endrass1997}
+S.~Endra\ss{}, \emph{A projective surface of degree eight with $168$ nodes}, J.\ Algebraic Geom.\ \textbf{6} (1997), no.~2, 325--334.
+
+\bibitem{Escudero2015}
+J.~G.~Escudero, \emph{On a family of complex algebraic surfaces of degree $3n$}, C.\ R.\ Math.\ Acad.\ Sci.\ Paris \textbf{351} (2013), 699--702; and \emph{A real nonic with $220$ ordinary double points}, preprint (2015).
+
+\bibitem{JaffeRuberman1997}
+D.~B.~Jaffe and D.~Ruberman, \emph{A sextic surface cannot have $66$ nodes}, J.\ Algebraic Geom.\ \textbf{6} (1997), no.~1, 151--168.
+
+\bibitem{Labs2005}
+O.~Labs, \emph{Hypersurfaces with many singularities: History, constructions, algorithms, visualizations}, Ph.D.\ dissertation, Johannes Gutenberg-Universit\"at Mainz, 2005.
+
+\bibitem{Labs2006}
+O.~Labs, \emph{A septic with $99$ real nodes}, Rend.\ Sem.\ Mat.\ Univ.\ Padova \textbf{116} (2006), 299--313.
+
+\bibitem{Miyaoka1984}
+Y.~Miyaoka, \emph{The maximal number of quotient singularities on surfaces with given numerical invariants}, Math.\ Ann.\ \textbf{268} (1984), no.~2, 159--171.
+
+\bibitem{Sarti2001}
+A.~Sarti, \emph{Pencils of symmetric surfaces in $\PP_3$}, J.\ Algebraic Geom.\ \textbf{10} (2001), no.~4, 621--651.
+
+\bibitem{Togliatti1940}
+E.~G.~Togliatti, \emph{Una notevole superficie di $5^\circ$ ordine con soli punti doppi isolati}, Beiblatt (Festschrift Rudolf Fueter) zur Vierteljschr.\ Naturforsch.\ Ges.\ Z\"urich \textbf{85} (1940), 127--132.
+
+\bibitem{Varchenko1983}
+A.~N.~Varchenko, \emph{On the semicontinuity of the spectrum and an upper bound for the number of singular points of the projective hypersurface}, Dokl.\ Akad.\ Nauk SSSR \textbf{270} (1983), no.~6, 1294--1297 (Russian); English transl., Soviet Math.\ Dokl.\ \textbf{27} (1983), 735--739.
+
+\end{thebibliography}
+
+\end{document}

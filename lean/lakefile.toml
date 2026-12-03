@@ -1,0 +1,10 @@
+name = "Undecic430"
+version = "0.1.0"
+defaultTargets = ["Undecic430"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+
+[[lean_lib]]
+name = "Undecic430"
